@@ -11,5 +11,5 @@ name: R-CMD-check Linux
 
 jobs:
   R-CMD-check:
-    uses: ucsd-dsm/dsm-gha-R_CMD_check_internal/.github/workflows/workflow.yml@v1
+    uses: ucsd-dsm/dsm-gha-R_CMD_check_internal/.github/workflows/workflow.yml@v3
     secrets: inherit
