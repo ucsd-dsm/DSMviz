@@ -3,13 +3,48 @@
 on:
   push:
     branches: [main, dev]
+    paths:
+      - "DESCRIPTION"
+      - "NAMESPACE"
+      - "R/**"
+      - "man/**"
+      - "tests/**"
+      - "inst/**"
+      - "vignettes/**"
+      - ".github/workflows/**"
   workflow_dispatch:
-#  pull_request:
-#    branches: [main, master]
 
 name: R-CMD-check Linux
 
+permissions: read-all
+
 jobs:
   R-CMD-check:
-    uses: ucsd-dsm/dsm-gha-R_CMD_check_internal/.github/workflows/workflow.yml@v3
-    secrets: inherit
+    runs-on: ubuntu-latest
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disable renv
+        run: rm -f .Rprofile
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          error-on: '"error"'
