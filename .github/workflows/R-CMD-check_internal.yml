@@ -41,6 +41,8 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          # without Enhances (the default has them): DSMthemes is private
+          dependencies: 'TRUE'
           extra-packages: any::rcmdcheck
           needs: check
 
