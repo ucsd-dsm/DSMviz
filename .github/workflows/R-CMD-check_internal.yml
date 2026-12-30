@@ -42,7 +42,7 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           # without Enhances (the default has them): DSMthemes is private
-          dependencies: 'TRUE'
+          dependencies: 'c("hard", "Suggests")'
           extra-packages: any::rcmdcheck
           needs: check
 
