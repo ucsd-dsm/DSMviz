@@ -19,6 +19,8 @@
 #'   factor.
 #' @param type character. Type of visualization for which the data is being
 #'   created (One of: "dumbbell" (Default), "deviation", or "side").
+#' @param brand character. Brand of `DSMthemes` for the colors in the hover text
+#'   (Default: `NULL`, the colors of this package).
 #'
 #' @return tbl. The data frame needed to create the selected visualization.
 #' @export
@@ -59,7 +61,8 @@ prep_data_comp_categ <- function(
   label_1,
   label_2,
   var,
-  type = c("dumbbell", "deviation", "side")
+  type = c("dumbbell", "deviation", "side"),
+  brand = NULL
 ) {
   type <- match.arg(type)
 
@@ -78,7 +81,8 @@ prep_data_comp_categ <- function(
       add_hovertext_dumbbell(
         var,
         label_1,
-        label_2
+        label_2,
+        brand
       )
   } else if (type == "deviation") {
     prep_data_comp_deviation(
@@ -91,7 +95,8 @@ prep_data_comp_categ <- function(
       add_hovertext_deviation(
         var,
         label_1,
-        label_2
+        label_2,
+        brand
       )
   } else if (type == "side") {
     prep_data_comp_side(
@@ -102,7 +107,8 @@ prep_data_comp_categ <- function(
       var
     ) |>
       add_hovertext_side(
-        var
+        var,
+        brand
       )
   }
 }
@@ -139,20 +145,21 @@ prep_data_comp_side <- function(data_1, data_2, label_1, label_2, var) {
     )
 }
 
-add_hovertext_side <- function(data, var) {
+add_hovertext_side <- function(data, var, brand = NULL) {
+  colors <- hover_colors(brand)
   group_levels <- levels(data$group)
 
   data |>
     mutate(
       color = if_else(
         group == levels(data$group)[[1]],
-        "black",
-        "#FF7F00"
+        colors$group_1,
+        colors$group_2
       ),
       text = glue::glue(
         "
-        <span style='color:#737373;font-size:110%'><i><b>{.data[[var]]}</b></i></span>
-        <span style='font-size:90%;color:{color}'>\U2B24</span> <b>{group}:</b> {round_perc(percent)}% [{count}/{total}]
+        <span style='{colors$title}font-size:110%'><i><b>{.data[[var]]}</b></i></span>
+        <span style='font-size:90%;{color}'>\U2B24</span> <b>{group}:</b> {round_perc(percent)}% [{count}/{total}]
         "
       )
     )
@@ -192,20 +199,27 @@ prep_data_comp_deviation <- function(data_1, data_2, label_1, label_2, var) {
     suppressWarnings()
 }
 
-add_hovertext_deviation <- function(data, var, label_1, label_2) {
+add_hovertext_deviation <- function(
+  data,
+  var,
+  label_1,
+  label_2,
+  brand = NULL
+) {
+  colors <- hover_colors(brand)
   data |>
     mutate(
       color = if_else(
         diff_dir == "neg",
-        "#CB181D",
-        "#08519C"
+        colors$neg,
+        colors$pos
       ),
       text = glue::glue(
         "
-        <span style='color:#737373;font-size:110%'><i><b>{.data[[var]]}</b></i></span>
+        <span style='{colors$title}font-size:110%'><i><b>{.data[[var]]}</b></i></span>
         <b>{label_1}:</b> {round_perc(.data[[paste0('percent_', label_1)]])}%{format_counts(.data[[paste0('count_', label_1)]], .data[[paste0('total_', label_1)]])}
         <b>{label_2}:</b> {round_perc(.data[[paste0('percent_', label_2)]])}%{format_counts(.data[[paste0('count_', label_2)]], .data[[paste0('total_', label_2)]])}
-        <span style='font-size:90%;color:{color}'>\U2B24</span> <span style='color:{color}'><i><b>Difference: {format_diff(diff_percent)}%</b></i></span>
+        <span style='font-size:90%;{color}'>\U2B24</span> <span style='{color}'><i><b>Difference: {format_diff(diff_percent)}%</b></i></span>
         "
       )
     )
@@ -237,21 +251,28 @@ prep_data_comp_dumbbell <- function(data_1, data_2, label_1, label_2, var) {
     )
 }
 
-add_hovertext_dumbbell <- function(data, var, label_1, label_2) {
+add_hovertext_dumbbell <- function(
+  data,
+  var,
+  label_1,
+  label_2,
+  brand = NULL
+) {
+  colors <- hover_colors(brand)
   data |>
     mutate(
       color_dot = case_when(
-        group == label_1 ~ "#000000",
-        group == label_2 & diff_dir == "neg" ~ "#CB181D",
-        group == label_2 & diff_dir == "pos" ~ "#08519C"
+        group == label_1 ~ colors$group_1,
+        group == label_2 & diff_dir == "neg" ~ colors$neg,
+        group == label_2 & diff_dir == "pos" ~ colors$pos
       ),
       color_diff = case_when(
-        diff_dir == "neg" ~ "#CB181D",
-        diff_dir == "pos" ~ "#08519C"
+        diff_dir == "neg" ~ colors$neg,
+        diff_dir == "pos" ~ colors$pos
       ),
       text_1 = glue::glue(
         "
-        <span style='font-size:90%;color:{color_dot}'>\U2B24</span> <b>{group}:</b> {round_perc(percent)}%{format_counts(count, total)}
+        <span style='font-size:90%;{color_dot}'>\U2B24</span> <b>{group}:</b> {round_perc(percent)}%{format_counts(count, total)}
         "
       )
     ) |>
@@ -262,9 +283,9 @@ add_hovertext_dumbbell <- function(data, var, label_1, label_2) {
       text_2 = paste0(text_1, collapse = '\n'),
       text = glue::glue(
         "
-        <span style='color:#737373;font-size: 110%;'><i><b>{.data[[var]]}</b></i></span>
+        <span style='{colors$title}font-size: 110%;'><i><b>{.data[[var]]}</b></i></span>
         {text_2}
-        <span style='color:{color_diff}'><i><b>Difference: {format_diff(diff_percent)}%</b></i></span>
+        <span style='{color_diff}'><i><b>Difference: {format_diff(diff_percent)}%</b></i></span>
         "
       )
     ) |>
@@ -280,6 +301,29 @@ add_hovertext_dumbbell <- function(data, var, label_1, label_2) {
 
 #   ____________________________________________________________________________
 #   utility functions                                                       ####
+
+# CSS for the colors in the hover text. With a brand, the text has the color of
+# the label, and the colors are the ones of dark mode, which can be seen on a
+# white label too: the hover text is the same in both modes.
+hover_colors <- function(brand = NULL) {
+  if (is.null(brand)) {
+    return(list(
+      title = "color:#737373;",
+      neg = "color:#CB181D",
+      pos = "color:#08519C",
+      group_1 = "color:#000000",
+      group_2 = "color:#FF7F00"
+    ))
+  }
+  meaning <- DSMthemes::dsm_palette("meaning", brand = brand, mode = "dark")
+  list(
+    title = "",
+    neg = paste0("color:", meaning[["failure"]]),
+    pos = paste0("color:", meaning[["success"]]),
+    group_1 = "",
+    group_2 = paste0("color:", meaning[["warning"]])
+  )
+}
 
 compute_freqs <- function(data, var) {
   data |>
@@ -361,7 +405,7 @@ round_limits <- function(range) {
 }
 
 compute_limits <- function(data, type = c("dumbbell", "deviation", "side")) {
-  type = match.arg(type)
+  type <- match.arg(type)
 
   if (type %in% c("dumbbell", "deviation")) {
     if (type == "dumbbell") {

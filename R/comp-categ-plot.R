@@ -28,6 +28,10 @@
 #'   plotted.
 #' @param type character. Type of visualization to create (One of: "dumbbell"
 #' (Default), "deviation", or "side")
+#' @param brand character. Brand of `DSMthemes` (e.g., "abcd") for the colors and
+#'   the font. The plot then follows the light/dark mode of the page (see
+#'   `DSMthemes::dsm_plotly()`). If `NULL` (Default), the plot has the colors of
+#'   this package, for a light page.
 #'
 #' @return plotly object. The resulting visualization.
 #' @export
@@ -99,7 +103,8 @@ plot_comp_categ <- function(
   vars = NULL,
   data_dict = NULL,
   data_plot = NULL,
-  type = c("dumbbell", "deviation", "side")
+  type = c("dumbbell", "deviation", "side"),
+  brand = NULL
 ) {
   type <- match.arg(type)
 
@@ -132,7 +137,8 @@ plot_comp_categ <- function(
             label_1 = label_1,
             label_2 = label_2,
             var = .x,
-            type = type
+            type = type,
+            brand = brand
           )
         )
       )
@@ -163,7 +169,8 @@ plot_comp_categ <- function(
           limits = limits,
           hide_legend = hide_legend
         ),
-        fun_plot
+        fun_plot,
+        brand = brand
       ),
       n_levels = unlist(
         purrr::map2(
@@ -181,12 +188,12 @@ plot_comp_categ <- function(
       facet_labels = purrr::map2(
         label,
         y_pos,
-        ~ create_facet_label(.x, .y)
+        ~ create_facet_label(.x, .y, brand = brand)
       )
     )
 
   # create combined plot
-  subplot(
+  pp <- subplot(
     config$plot,
     nrows = nrow(config),
     heights = config$heights,
@@ -203,6 +210,12 @@ plot_comp_categ <- function(
         pad = 4
       )
     )
+
+  if (is.null(brand)) {
+    pp
+  } else {
+    DSMthemes::dsm_plotly(pp, brand = brand)
+  }
 }
 
 #   ____________________________________________________________________________
@@ -211,7 +224,14 @@ plot_comp_categ <- function(
 ##  ............................................................................
 ##  side-by-side lollipop                                                   ####
 
-plot_comp_side <- function(data, var, limits, hide_legend = FALSE) {
+plot_comp_side <- function(
+  data,
+  var,
+  limits,
+  hide_legend = FALSE,
+  brand = NULL
+) {
+  colors <- comp_colors(brand)
   # create a jittered x variable to dodge the lines
   x_var_levels <- forcats::fct_rev(data[[var]])
   levels_group <- levels(data$group)
@@ -254,12 +274,12 @@ plot_comp_side <- function(data, var, limits, hide_legend = FALSE) {
       labels = function(x) rev(x_var_levels)[x]
     ) +
     scale_fill_manual(
-      values = c("#FF7F00", "black")
+      values = c(colors$group_2, colors$group_1)
     ) +
     scale_color_manual(
-      values = c("#FF7F00", "black")
+      values = c(colors$group_2, colors$group_1)
     ) +
-    theme_minimal() +
+    comp_theme(brand) +
     coord_flip() +
     theme(
       panel.grid.major.y = element_blank(),
@@ -267,7 +287,7 @@ plot_comp_side <- function(data, var, limits, hide_legend = FALSE) {
     )
 
   pp <- ggplotly(p, tooltip = "text") |>
-    plotly_layout() |>
+    plotly_layout(brand) |>
     layout(
       legend = list(
         orientation = "h",
@@ -276,10 +296,7 @@ plot_comp_side <- function(data, var, limits, hide_legend = FALSE) {
         x = 0.5,
         y = 1.03,
         title = list(text = ""),
-        font = list(
-          family = "Inter",
-          size = 13
-        ),
+        font = comp_font("Inter", 13, brand = brand),
         traceorder = "reversed"
       )
     ) |>
@@ -306,7 +323,14 @@ plot_comp_side <- function(data, var, limits, hide_legend = FALSE) {
 ##  ............................................................................
 ##  deviation lollipop                                                      ####
 
-plot_comp_deviation <- function(data, var, limits, hide_legend = FALSE) {
+plot_comp_deviation <- function(
+  data,
+  var,
+  limits,
+  hide_legend = FALSE,
+  brand = NULL
+) {
+  colors <- comp_colors(brand)
   p <- data |>
     ggplot(
       aes(
@@ -318,7 +342,7 @@ plot_comp_deviation <- function(data, var, limits, hide_legend = FALSE) {
     ) +
     geom_vline(
       xintercept = 0,
-      color = "gray",
+      color = colors$zero,
       linewidth = 1
     ) +
     geom_line(
@@ -341,18 +365,18 @@ plot_comp_deviation <- function(data, var, limits, hide_legend = FALSE) {
       n.breaks = 10
     ) +
     scale_fill_manual(
-      values = c("neg" = "#CB181D", "pos" = "#08519C")
+      values = c("neg" = colors$neg, "pos" = colors$pos)
     ) +
     scale_color_manual(
-      values = c("neg" = "#CB181D", "pos" = "#08519C")
+      values = c("neg" = colors$neg, "pos" = colors$pos)
     ) +
-    theme_minimal() +
+    comp_theme(brand) +
     theme(
       axis.title = element_blank()
     )
 
   pp <- ggplotly(p, tooltip = "text") |>
-    plotly_layout()
+    plotly_layout(brand)
 
   if (hide_legend) {
     pp <- pp |>
@@ -368,7 +392,14 @@ plot_comp_deviation <- function(data, var, limits, hide_legend = FALSE) {
 ##  ............................................................................
 ##  dumbbell                                                                ####
 
-plot_comp_dumbbell <- function(data, var, limits, hide_legend = FALSE) {
+plot_comp_dumbbell <- function(
+  data,
+  var,
+  limits,
+  hide_legend = FALSE,
+  brand = NULL
+) {
+  colors <- comp_colors(brand)
   label_1 <- levels(data$group)[[1]]
   label_2 <- levels(data$group)[[2]]
 
@@ -396,7 +427,7 @@ plot_comp_dumbbell <- function(data, var, limits, hide_legend = FALSE) {
     ) +
     geom_point(
       data = filter(data, group == label_1),
-      color = "black",
+      color = colors$group_1,
       size = 4
     ) +
     scale_x_continuous(
@@ -405,15 +436,15 @@ plot_comp_dumbbell <- function(data, var, limits, hide_legend = FALSE) {
       n.breaks = 10
     ) +
     scale_color_manual(
-      values = c("neg" = "#CB181D", "pos" = "#08519C")
+      values = c("neg" = colors$neg, "pos" = colors$pos)
     ) +
-    theme_minimal() +
+    comp_theme(brand) +
     theme(
       axis.title = element_blank()
     )
 
   pp <- ggplotly(p, tooltip = "text") |>
-    plotly_layout()
+    plotly_layout(brand)
 
   if (hide_legend) {
     pp <- pp |>
@@ -444,31 +475,58 @@ create_data_line <- function(data, x, var) {
     )
 }
 
-plotly_layout <- function(pp) {
+# Colors of the plots: the ones of this package, or the palettes of a brand of
+# DSMthemes. `dsm_plotly()` finds the dark partners of these light colors.
+comp_colors <- function(brand = NULL) {
+  if (is.null(brand)) {
+    return(list(
+      neg = "#CB181D",
+      pos = "#08519C",
+      group_1 = "black",
+      group_2 = "#FF7F00",
+      zero = "gray"
+    ))
+  }
+  meaning <- DSMthemes::dsm_palette("meaning", brand = brand, mode = "light")
+  list(
+    neg = meaning[["failure"]],
+    pos = meaning[["success"]],
+    group_1 = meaning[["stopped"]],
+    group_2 = meaning[["warning"]],
+    zero = meaning[["neutral"]]
+  )
+}
+
+comp_theme <- function(brand = NULL) {
+  if (is.null(brand)) {
+    theme_minimal()
+  } else {
+    DSMthemes::theme_dsm(brand, mode = "light")
+  }
+}
+
+# With a brand, DSMthemes sets the font and the color of the text
+comp_font <- function(family, size, color = NULL, brand = NULL) {
+  font <- list(size = size)
+  if (is.null(brand)) {
+    font$family <- family
+    font$color <- color
+  }
+  font
+}
+
+plotly_layout <- function(pp, brand = NULL) {
+  hoverlabel <- list(font = comp_font("Inter", 13, brand = brand))
+  if (is.null(brand)) {
+    hoverlabel$bgcolor <- "white"
+  }
+
   pp |>
     # layout
     layout(
-      hoverlabel = list(
-        font = list(
-          family = "Inter",
-          size = 13
-        ),
-        bgcolor = "white"
-      ),
-      xaxis = list(
-        tickfont = list(
-          color = 'Black',
-          family = "Inter",
-          size = 13
-        )
-      ),
-      yaxis = list(
-        tickfont = list(
-          color = 'Black',
-          family = "Inter",
-          size = 15
-        )
-      )
+      hoverlabel = hoverlabel,
+      xaxis = list(tickfont = comp_font("Inter", 13, "Black", brand)),
+      yaxis = list(tickfont = comp_font("Inter", 15, "Black", brand))
     ) |>
 
     # modify plotly modebar (remove everything but download to PNG)
@@ -481,7 +539,7 @@ plotly_layout <- function(pp) {
     )
 }
 
-create_facet_label <- function(label, y_pos) {
+create_facet_label <- function(label, y_pos, brand = NULL) {
   list(
     x = 0.02,
     y = y_pos,
@@ -491,10 +549,6 @@ create_facet_label <- function(label, y_pos) {
     xanchor = "left",
     yanchor = "bottom",
     showarrow = FALSE,
-    font = list(
-      color = "Black",
-      family = "Poppins",
-      size = 22
-    )
+    font = comp_font("Poppins", 22, "Black", brand)
   )
 }

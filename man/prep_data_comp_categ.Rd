@@ -10,7 +10,8 @@ prep_data_comp_categ(
   label_1,
   label_2,
   var,
-  type = c("dumbbell", "deviation", "side")
+  type = c("dumbbell", "deviation", "side"),
+  brand = NULL
 )
 }
 \arguments{
@@ -28,6 +29,9 @@ factor.}
 
 \item{type}{character. Type of visualization for which the data is being
 created (One of: "dumbbell" (Default), "deviation", or "side").}
+
+\item{brand}{character. Brand of \code{DSMthemes} for the colors in the hover text
+(Default: \code{NULL}, the colors of this package).}
 }
 \value{
 tbl. The data frame needed to create the selected visualization.

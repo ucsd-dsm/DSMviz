@@ -12,7 +12,8 @@ plot_comp_categ(
   vars = NULL,
   data_dict = NULL,
   data_plot = NULL,
-  type = c("dumbbell", "deviation", "side")
+  type = c("dumbbell", "deviation", "side"),
+  brand = NULL
 )
 }
 \arguments{
@@ -37,6 +38,11 @@ plotted.}
 
 \item{type}{character. Type of visualization to create (One of: "dumbbell"
 (Default), "deviation", or "side")}
+
+\item{brand}{character. Brand of \code{DSMthemes} (e.g., "abcd") for the colors and
+the font. The plot then follows the light/dark mode of the page (see
+\code{DSMthemes::dsm_plotly()}). If \code{NULL} (Default), the plot has the colors of
+this package, for a light page.}
 }
 \value{
 plotly object. The resulting visualization.
