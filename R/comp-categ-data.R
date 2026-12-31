@@ -303,8 +303,8 @@ add_hovertext_dumbbell <- function(
 #   utility functions                                                       ####
 
 # CSS for the colors in the hover text. With a brand, the text has the color of
-# the label, and the colors are the ones of dark mode, which can be seen on a
-# white label too: the hover text is the same in both modes.
+# the label, and the colors are the ones of the plot: they follow the light/dark
+# mode of the page.
 hover_colors <- function(brand = NULL) {
   if (is.null(brand)) {
     return(list(
@@ -315,12 +315,12 @@ hover_colors <- function(brand = NULL) {
       group_2 = "color:#FF7F00"
     ))
   }
-  meaning <- DSMthemes::dsm_palette("meaning", brand = brand, mode = "dark")
+  meaning <- DSMthemes::dsm_palette("meaning", brand = brand, mode = "both")
   list(
     title = "",
     neg = paste0("color:", meaning[["failure"]]),
     pos = paste0("color:", meaning[["success"]]),
-    group_1 = "",
+    group_1 = paste0("color:", meaning[["stopped"]]),
     group_2 = paste0("color:", meaning[["warning"]])
   )
 }
